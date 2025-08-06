@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Music Break Reminder",
+  "version": "1.0.0",
+  "description": "A Chrome extension that predicts optimal breaks and recommends personalized music to enhance productivity and well-being.",
+  
+  "permissions": [
+    "storage",
+    "notifications", 
+    "alarms"
+  ],
+  
+  "background": {
+    "service_worker": "background.js"
+  },
+  
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Music Break Reminder",
+    "default_icon": {
+      "16": "assets/icon.png",
+      "32": "assets/icon.png",
+      "48": "assets/icon.png",
+      "128": "assets/icon.png"
+    }
+  },
+  
+  "icons": {
+    "16": "assets/icon.png",
+    "32": "assets/icon.png", 
+    "48": "assets/icon.png",
+    "128": "assets/icon.png"
+  },
+  
+  "host_permissions": []
+}

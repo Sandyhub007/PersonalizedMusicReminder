@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Music Break Reminder</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- Main container for the extension popup -->
+  <div class="container">
+    <!-- Header section with extension title -->
+    <div class="header">
+      <h1>🎵 Music Break Reminder</h1>
+      <p class="subtitle">Take breaks, stay productive</p>
+    </div>
+
+    <!-- Main content area -->
+    <div class="content">
+      <!-- Break Timer Section -->
+      <div class="timer-section">
+        <div class="timer-display">
+          <h2 id="timer-title">Next Break In</h2>
+          <div class="countdown">
+            <span id="timer-minutes">25</span>:<span id="timer-seconds">00</span>
+          </div>
+          <div class="timer-progress">
+            <div id="progress-bar" class="progress-fill"></div>
+          </div>
+        </div>
+        
+        <div class="timer-controls">
+          <button id="start-pause-btn" class="timer-btn primary">
+            <span id="timer-btn-text">Start Timer</span>
+          </button>
+          <button id="reset-btn" class="timer-btn secondary">Reset</button>
+          <button id="skip-btn" class="timer-btn secondary">Skip Break</button>
+        </div>
+      </div>
+
+      <!-- Music Recommendations Section (hidden by default) -->
+      <div id="music-section" class="music-section hidden">
+        <div class="music-header">
+          <h2>🎵 Break Time Music</h2>
+          <p class="music-subtitle">Perfect tunes for your break</p>
+        </div>
+
+        <!-- Mood Selection -->
+        <div class="mood-selector">
+          <div class="mood-tabs" id="mood-tabs">
+            <!-- Mood tabs will be populated by JavaScript -->
+          </div>
+        </div>
+
+        <!-- Current Recommendation -->
+        <div class="current-recommendation" id="current-recommendation">
+          <div class="song-card">
+            <div class="song-info">
+              <h3 id="song-title">Loading...</h3>
+              <p id="song-artist">Getting your music ready...</p>
+              <p id="song-description"></p>
+            </div>
+            <div class="song-actions">
+              <div class="platform-buttons">
+                <a id="spotify-link" href="#" target="_blank" class="platform-btn spotify-btn">
+                  <span id="spotify-name">🎵 Spotify</span>
+                </a>
+                <a id="apple-link" href="#" target="_blank" class="platform-btn apple-btn">
+                  <span id="apple-name">🍎 Apple Music</span>
+                </a>
+              </div>
+              <button id="refresh-song" class="secondary-btn">🔄 New Song</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Additional Recommendations -->
+        <div class="more-recommendations">
+          <h4>More from this mood:</h4>
+          <div class="recommendation-list" id="recommendation-list">
+            <!-- Additional recommendations will be populated by JavaScript -->
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="music-quick-actions">
+          <button id="save-preference" class="music-action-btn">💾 Save Preference</button>
+          <button id="surprise-me" class="music-action-btn">🎲 Surprise Me</button>
+        </div>
+      </div>
+
+      <!-- Status indicator showing current state -->
+      <div class="status">
+        <span class="status-indicator"></span>
+        <span id="status-text">Ready to remind</span>
+      </div>
+
+      <!-- Test functionality section -->
+      <div class="test-section">
+        <p class="test-description">Test the notification system:</p>
+        <button id="test-notification-btn" class="primary-btn">
+          Send Test Notification
+        </button>
+      </div>
+
+      <!-- Settings preview section -->
+      <div class="settings-preview">
+        <h3>Quick Settings</h3>
+        <div class="setting-item">
+          <label for="break-interval">Break Interval (minutes):</label>
+          <input type="number" id="break-interval" value="25" min="5" max="120">
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer with additional info -->
+    <div class="footer">
+      <small>Extension loaded and ready</small>
+    </div>
+  </div>
+
+  <!-- Include the popup JavaScript logic -->
+  <script src="../music-recommendations.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
