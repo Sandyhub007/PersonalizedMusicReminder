@@ -38,7 +38,7 @@ const MUSIC_RECOMMENDATIONS = {
         platforms: {
           spotify: {
             name: "Lofi Hip Hop",
-            url: "https://open.spotify.com/playlist/37i9dQZF1DWWQRwjCPXs8Y"
+            url: "https://open.spotify.com/playlist/0vvXsWCC9xrXsKd4FyS8kM"
           },
           apple: {
             name: "Lo-Fi Chill",
@@ -176,7 +176,7 @@ const MUSIC_RECOMMENDATIONS = {
         platforms: {
           spotify: {
             name: "Ambient Study",
-            url: "https://open.spotify.com/playlist/37i9dQZF1DX1s9knjP51Oa"
+            url: "https://open.spotify.com/playlist/4HZBjAZdXhAOgzUNhLAbey"
           },
           apple: {
             name: "Study Ambient",
@@ -292,7 +292,7 @@ const MUSIC_RECOMMENDATIONS = {
         platforms: {
           spotify: {
             name: "Forest Sounds",
-            url: "https://open.spotify.com/playlist/37i9dQZF1DX1s9knjP51Oa"
+            url: "https://open.spotify.com/playlist/4dVBZzB8xUhtBEMqzYqNTD"
           },
           apple: {
             name: "Forest Ambience",
@@ -340,7 +340,7 @@ const MUSIC_RECOMMENDATIONS = {
         platforms: {
           spotify: {
             name: "Water Sounds",
-            url: "https://open.spotify.com/playlist/37i9dQZF1DX3Ogo9pFvBkY"
+            url: "https://open.spotify.com/playlist/1h9VLkdmZdjSjDQXpJM9lL"
           },
           apple: {
             name: "Flowing Water",
@@ -446,7 +446,7 @@ const MUSIC_RECOMMENDATIONS = {
         platforms: {
           spotify: {
             name: "Baroque Essentials",
-            url: "https://open.spotify.com/playlist/37i9dQZF1DX3Ogo9pFvBkY"
+            url: "https://open.spotify.com/playlist/1YMqRrkXo8yNbKFUBQHiC4"
           },
           apple: {
             name: "Baroque Masters",
