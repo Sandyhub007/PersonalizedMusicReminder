@@ -7,8 +7,9 @@
 
 // Spotify API Configuration
 const SPOTIFY_CONFIG = {
-  clientId: 'YOUR_SPOTIFY_CLIENT_ID', // Will be set during setup
-  redirectUri: chrome.identity ? chrome.identity.getRedirectURL() : 'https://your-extension-id.chromiumapp.org/',
+  clientId: null, // Will be set during setup
+  clientSecret: null, // Will be set during setup
+  redirectUri: chrome.runtime ? `https://${chrome.runtime.id}.chromiumapp.org/` : 'https://your-extension-id.chromiumapp.org/',
   scopes: [
     'user-read-private',
     'user-read-email',
@@ -19,6 +20,9 @@ const SPOTIFY_CONFIG = {
   ].join(' '),
   apiBaseUrl: 'https://api.spotify.com/v1'
 };
+
+// Initialize config on load
+initializeSpotifyConfig();
 
 // Global Spotify state
 let spotifyState = {
@@ -32,10 +36,28 @@ let spotifyState = {
 };
 
 /**
+ * Initialize Spotify configuration
+ */
+async function initializeSpotifyConfig() {
+  try {
+    const result = await chrome.storage.sync.get(['spotifyClientId', 'spotifyClientSecret']);
+    if (result.spotifyClientId) {
+      SPOTIFY_CONFIG.clientId = result.spotifyClientId;
+      SPOTIFY_CONFIG.clientSecret = result.spotifyClientSecret;
+    }
+  } catch (error) {
+    console.error('Error loading Spotify config:', error);
+  }
+}
+
+/**
  * Initialize Spotify integration
  */
 async function initializeSpotify() {
   try {
+    // Ensure config is loaded
+    await initializeSpotifyConfig();
+    
     // Load saved authentication data
     const result = await chrome.storage.sync.get([
       'spotifyAccessToken', 
@@ -74,21 +96,19 @@ async function initializeSpotify() {
  */
 async function authenticateSpotify() {
   try {
-    // For Chrome extensions, we'll use a simplified approach
-    // In a real implementation, you'd need to register your extension with Spotify
-    const clientId = await getSpotifyClientId();
-    
-    if (!clientId) {
-      // Fallback to manual setup
-      return await manualSpotifySetup();
+    // Check if we have client credentials
+    if (!SPOTIFY_CONFIG.clientId) {
+      throw new Error('Spotify Client ID not configured. Please set up your Spotify app first.');
     }
     
     const authUrl = `https://accounts.spotify.com/authorize?` +
-      `client_id=${clientId}&` +
+      `client_id=${SPOTIFY_CONFIG.clientId}&` +
       `response_type=code&` +
       `redirect_uri=${encodeURIComponent(SPOTIFY_CONFIG.redirectUri)}&` +
       `scope=${encodeURIComponent(SPOTIFY_CONFIG.scopes)}&` +
       `show_dialog=true`;
+    
+    console.log('🔐 Opening Spotify authorization URL:', authUrl);
     
     // Open authentication in new tab
     const tab = await chrome.tabs.create({ url: authUrl, active: true });
@@ -96,23 +116,40 @@ async function authenticateSpotify() {
     // Wait for authentication callback
     return new Promise((resolve) => {
       const listener = (tabId, changeInfo, updatedTab) => {
-        if (tabId === tab.id && changeInfo.url && changeInfo.url.includes('code=')) {
+        if (tabId === tab.id && changeInfo.url && changeInfo.url.includes(SPOTIFY_CONFIG.redirectUri)) {
           chrome.tabs.onUpdated.removeListener(listener);
           chrome.tabs.remove(tab.id);
           
-          // Extract authorization code
-          const url = new URL(changeInfo.url);
-          const code = url.searchParams.get('code');
-          
-          if (code) {
-            exchangeCodeForTokens(code).then(resolve);
-          } else {
+          try {
+            // Extract authorization code
+            const url = new URL(changeInfo.url);
+            const code = url.searchParams.get('code');
+            const error = url.searchParams.get('error');
+            
+            if (error) {
+              console.error('Spotify authorization error:', error);
+              resolve(false);
+            } else if (code) {
+              console.log('✅ Authorization code received');
+              exchangeCodeForTokens(code).then(resolve);
+            } else {
+              console.error('No authorization code received');
+              resolve(false);
+            }
+          } catch (e) {
+            console.error('Error parsing authorization response:', e);
             resolve(false);
           }
         }
       };
       
       chrome.tabs.onUpdated.addListener(listener);
+      
+      // Timeout after 5 minutes
+      setTimeout(() => {
+        chrome.tabs.onUpdated.removeListener(listener);
+        resolve(false);
+      }, 300000);
     });
     
   } catch (error) {
@@ -192,19 +229,33 @@ async function getSpotifyClientId() {
  */
 async function exchangeCodeForTokens(code) {
   try {
-    // This would normally make a request to Spotify's token endpoint
-    // For demo purposes, we'll simulate successful authentication
+    console.log('🔄 Exchanging authorization code for tokens...');
     
-    const tokenData = {
-      access_token: 'demo_access_token_' + Date.now(),
-      refresh_token: 'demo_refresh_token_' + Date.now(),
-      expires_in: 3600,
-      token_type: 'Bearer'
-    };
+    const tokenEndpoint = 'https://accounts.spotify.com/api/token';
+    const credentials = btoa(`${SPOTIFY_CONFIG.clientId}:${SPOTIFY_CONFIG.clientSecret}`);
     
+    const response = await fetch(tokenEndpoint, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${credentials}`,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: code,
+        redirect_uri: SPOTIFY_CONFIG.redirectUri
+      })
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(`Token exchange failed: ${errorData.error_description || response.statusText}`);
+    }
+    
+    const tokenData = await response.json();
     const expiryTime = Date.now() + (tokenData.expires_in * 1000);
     
-    // Save tokens
+    // Save tokens securely
     await chrome.storage.sync.set({
       spotifyAccessToken: tokenData.access_token,
       spotifyRefreshToken: tokenData.refresh_token,
@@ -216,10 +267,11 @@ async function exchangeCodeForTokens(code) {
     spotifyState.tokenExpiry = expiryTime;
     spotifyState.isAuthenticated = true;
     
-    // Get user profile
+    // Get user profile and playlists
     await getUserProfile();
+    await getUserPlaylists();
     
-    console.log('✅ Spotify tokens obtained successfully');
+    console.log('✅ Spotify authentication completed successfully');
     return true;
     
   } catch (error) {
@@ -266,14 +318,23 @@ async function refreshSpotifyToken() {
  */
 async function getUserProfile() {
   try {
-    // Simulate getting user profile
-    const profile = {
-      id: 'user_' + Date.now(),
-      display_name: 'Music Lover',
-      email: 'user@example.com',
-      followers: { total: 42 },
-      images: []
-    };
+    if (!spotifyState.isAuthenticated) {
+      throw new Error('Not authenticated with Spotify');
+    }
+    
+    console.log('📋 Fetching user profile...');
+    
+    const response = await fetch(`${SPOTIFY_CONFIG.apiBaseUrl}/me`, {
+      headers: {
+        'Authorization': `Bearer ${spotifyState.accessToken}`
+      }
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Failed to fetch profile: ${response.statusText}`);
+    }
+    
+    const profile = await response.json();
     
     await chrome.storage.sync.set({ spotifyUserProfile: profile });
     spotifyState.userProfile = profile;
@@ -296,51 +357,81 @@ async function getUserPlaylists() {
       throw new Error('Not authenticated with Spotify');
     }
     
-    // Check if we have cached playlists
-    const result = await chrome.storage.sync.get(['spotifyUserPlaylists']);
-    if (result.spotifyUserPlaylists) {
-      spotifyState.userPlaylists = result.spotifyUserPlaylists;
-      return result.spotifyUserPlaylists;
+    console.log('📚 Fetching user playlists...');
+    
+    let allPlaylists = [];
+    let url = `${SPOTIFY_CONFIG.apiBaseUrl}/me/playlists?limit=50`;
+    
+    // Fetch all playlists (handle pagination)
+    while (url) {
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${spotifyState.accessToken}`
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch playlists: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      allPlaylists = allPlaylists.concat(data.items);
+      url = data.next; // Next page URL, null if no more pages
     }
     
-    // Simulate getting user's playlists
-    const playlists = [
-      {
-        id: 'playlist_1',
-        name: 'My Favorites',
-        description: 'Songs I love',
-        tracks: { total: 50 },
-        mood: 'mixed',
-        images: []
-      },
-      {
-        id: 'playlist_2',
-        name: 'Work Focus',
-        description: 'Instrumental music for productivity',
-        tracks: { total: 35 },
-        mood: 'focus',
-        images: []
-      },
-      {
-        id: 'playlist_3',
-        name: 'Chill Vibes',
-        description: 'Relaxing music for breaks',
-        tracks: { total: 28 },
-        mood: 'chill',
-        images: []
-      }
-    ];
+    // Process playlists and categorize by mood
+    const processedPlaylists = allPlaylists.map(playlist => ({
+      id: playlist.id,
+      name: playlist.name,
+      description: playlist.description || '',
+      tracks: playlist.tracks,
+      mood: categorizePlayllistMood(playlist.name, playlist.description),
+      images: playlist.images,
+      owner: playlist.owner.display_name,
+      public: playlist.public,
+      external_urls: playlist.external_urls
+    }));
     
-    await chrome.storage.sync.set({ spotifyUserPlaylists: playlists });
-    spotifyState.userPlaylists = playlists;
+    await chrome.storage.sync.set({ spotifyUserPlaylists: processedPlaylists });
+    spotifyState.userPlaylists = processedPlaylists;
     
-    console.log('✅ User playlists loaded:', playlists.length);
-    return playlists;
+    console.log('✅ User playlists loaded:', processedPlaylists.length);
+    return processedPlaylists;
     
   } catch (error) {
     console.error('Error getting user playlists:', error);
     return [];
   }
+}
+
+/**
+ * Categorize playlist by mood based on name and description
+ */
+function categorizePlayllistMood(name, description) {
+  const text = (name + ' ' + description).toLowerCase();
+  
+  // Define mood keywords
+  const moodKeywords = {
+    chill: ['chill', 'relax', 'calm', 'peaceful', 'ambient', 'lofi', 'soft', 'mellow', 'slow'],
+    focus: ['focus', 'study', 'work', 'productivity', 'concentration', 'instrumental', 'classical', 'deep'],
+    energetic: ['workout', 'energy', 'pump', 'motivation', 'upbeat', 'dance', 'party', 'high energy', 'cardio'],
+    nature: ['nature', 'rain', 'ocean', 'forest', 'birds', 'water', 'thunder', 'wind'],
+    classical: ['classical', 'orchestra', 'symphony', 'piano', 'violin', 'baroque', 'mozart', 'bach']
+  };
+  
+  // Score each mood
+  const scores = {};
+  for (const [mood, keywords] of Object.entries(moodKeywords)) {
+    scores[mood] = keywords.reduce((score, keyword) => 
+      score + (text.includes(keyword) ? 1 : 0), 0
+    );
+  }
+  
+  // Find the mood with highest score
+  const bestMood = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+  
+  // Return best mood if it has a positive score, otherwise 'mixed'
+  return scores[bestMood] > 0 ? bestMood : 'mixed';
 }
 
 /**
@@ -364,26 +455,31 @@ async function getPersonalizedRecommendation(mood = 'chill', previousTrackId = n
     );
     
     if (moodPlaylists.length === 0) {
+      console.log(`No playlists found for mood: ${mood}, using fallback`);
       return getFallbackRecommendation(mood);
     }
     
     // Select a random playlist
     const selectedPlaylist = moodPlaylists[Math.floor(Math.random() * moodPlaylists.length)];
+    console.log(`Selected playlist: ${selectedPlaylist.name} for mood: ${mood}`);
     
-    // Simulate getting a track from the playlist
+    // Get tracks from the selected playlist
+    const track = await getRandomTrackFromPlaylist(selectedPlaylist.id, previousTrackId);
+    
+    if (!track) {
+      console.log('No tracks found in playlist, using fallback');
+      return getFallbackRecommendation(mood);
+    }
+    
+    // Format the track recommendation
     const trackRecommendation = {
-      id: 'track_' + Date.now(),
-      name: generateTrackName(mood),
-      artists: [{ name: generateArtistName() }],
-      album: {
-        name: generateAlbumName(),
-        images: []
-      },
-      duration_ms: Math.floor(Math.random() * 240000) + 180000, // 3-7 minutes
-      external_urls: {
-        spotify: `https://open.spotify.com/track/demo_${Date.now()}`
-      },
-      preview_url: null,
+      id: track.id,
+      name: track.name,
+      artists: track.artists,
+      album: track.album,
+      duration_ms: track.duration_ms,
+      external_urls: track.external_urls,
+      preview_url: track.preview_url,
       playlist: {
         id: selectedPlaylist.id,
         name: selectedPlaylist.name
@@ -391,12 +487,50 @@ async function getPersonalizedRecommendation(mood = 'chill', previousTrackId = n
       source: 'user_playlist'
     };
     
-    console.log('🎵 Personalized recommendation generated:', trackRecommendation.name);
+    console.log('🎵 Personalized recommendation from user playlist:', trackRecommendation.name);
     return trackRecommendation;
     
   } catch (error) {
     console.error('Error getting personalized recommendation:', error);
     return getFallbackRecommendation(mood);
+  }
+}
+
+/**
+ * Get random track from a specific playlist
+ */
+async function getRandomTrackFromPlaylist(playlistId, excludeTrackId = null) {
+  try {
+    console.log(`🎵 Fetching tracks from playlist: ${playlistId}`);
+    
+    const response = await fetch(`${SPOTIFY_CONFIG.apiBaseUrl}/playlists/${playlistId}/tracks?limit=50`, {
+      headers: {
+        'Authorization': `Bearer ${spotifyState.accessToken}`
+      }
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Failed to fetch playlist tracks: ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    const tracks = data.items
+      .filter(item => item.track && item.track.id !== excludeTrackId) // Filter out null tracks and previous track
+      .map(item => item.track);
+    
+    if (tracks.length === 0) {
+      return null;
+    }
+    
+    // Select random track
+    const randomTrack = tracks[Math.floor(Math.random() * tracks.length)];
+    console.log(`🎵 Selected track: ${randomTrack.name} by ${randomTrack.artists[0].name}`);
+    
+    return randomTrack;
+    
+  } catch (error) {
+    console.error('Error getting random track from playlist:', error);
+    return null;
   }
 }
 

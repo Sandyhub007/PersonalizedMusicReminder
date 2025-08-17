@@ -106,13 +106,46 @@
       <!-- Spotify Integration section -->
       <div class="spotify-integration">
         <h3>🎵 Spotify Integration</h3>
-        <div id="spotify-disconnected" class="spotify-status">
-          <p class="spotify-description">Connect your Spotify account for personalized song recommendations from your playlists during breaks.</p>
-          <button id="connect-spotify-btn" class="spotify-btn">
-            🎵 Connect Spotify
+        
+        <!-- Spotify Configuration (shown when not configured) -->
+        <div id="spotify-not-configured" class="spotify-status">
+          <p class="spotify-description">To connect your real Spotify account, you need to set up a Spotify Developer App first.</p>
+          <button id="setup-spotify-btn" class="spotify-btn">
+            📋 Setup Guide
+          </button>
+          <button id="configure-spotify-btn" class="secondary-btn">
+            ⚙️ Enter Credentials
           </button>
           <button id="demo-mode-btn" class="demo-btn">
             Try Demo Mode
+          </button>
+        </div>
+        
+        <!-- Spotify Configuration Form -->
+        <div id="spotify-config-form" class="spotify-status hidden">
+          <p class="spotify-description">Enter your Spotify App credentials:</p>
+          <div class="config-inputs">
+            <input type="text" id="spotify-client-id" placeholder="Spotify Client ID" class="config-input">
+            <input type="password" id="spotify-client-secret" placeholder="Spotify Client Secret" class="config-input">
+            <div class="config-buttons">
+              <button id="save-spotify-config-btn" class="spotify-btn">
+                💾 Save & Connect
+              </button>
+              <button id="cancel-config-btn" class="secondary-btn">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Spotify Ready to Connect -->
+        <div id="spotify-ready" class="spotify-status hidden">
+          <p class="spotify-description">Ready to connect to your Spotify account!</p>
+          <button id="connect-spotify-btn" class="spotify-btn">
+            🎵 Connect Spotify
+          </button>
+          <button id="reconfigure-spotify-btn" class="secondary-btn">
+            ⚙️ Reconfigure
           </button>
         </div>
         

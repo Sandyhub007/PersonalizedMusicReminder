@@ -48,12 +48,17 @@ function initializePopup() {
   const surpriseMeBtn = document.getElementById('surprise-me');
   
   // Spotify elements
+  const setupSpotifyBtn = document.getElementById('setup-spotify-btn');
+  const configureSpotifyBtn = document.getElementById('configure-spotify-btn');
   const connectSpotifyBtn = document.getElementById('connect-spotify-btn');
   const demoModeBtn = document.getElementById('demo-mode-btn');
   const disconnectSpotifyBtn = document.getElementById('disconnect-spotify-btn');
+  const saveSpotifyConfigBtn = document.getElementById('save-spotify-config-btn');
+  const cancelConfigBtn = document.getElementById('cancel-config-btn');
+  const reconfigureSpotifyBtn = document.getElementById('reconfigure-spotify-btn');
   
   // Set up event listeners
-  setupEventListeners(testNotificationBtn, breakIntervalInput, startPauseBtn, resetBtn, skipBtn, refreshSongBtn, savePreferenceBtn, surpriseMeBtn, connectSpotifyBtn, demoModeBtn, disconnectSpotifyBtn);
+  setupEventListeners(testNotificationBtn, breakIntervalInput, startPauseBtn, resetBtn, skipBtn, refreshSongBtn, savePreferenceBtn, surpriseMeBtn, setupSpotifyBtn, configureSpotifyBtn, connectSpotifyBtn, demoModeBtn, disconnectSpotifyBtn, saveSpotifyConfigBtn, cancelConfigBtn, reconfigureSpotifyBtn);
   
   // Load and display current settings
   loadCurrentSettings(breakIntervalInput);
@@ -74,7 +79,7 @@ function initializePopup() {
 /**
  * Set up all event listeners for popup interactions
  */
-function setupEventListeners(testBtn, intervalInput, startPauseBtn, resetBtn, skipBtn, refreshSongBtn, savePreferenceBtn, surpriseMeBtn, connectSpotifyBtn, demoModeBtn, disconnectSpotifyBtn) {
+function setupEventListeners(testBtn, intervalInput, startPauseBtn, resetBtn, skipBtn, refreshSongBtn, savePreferenceBtn, surpriseMeBtn, setupSpotifyBtn, configureSpotifyBtn, connectSpotifyBtn, demoModeBtn, disconnectSpotifyBtn, saveSpotifyConfigBtn, cancelConfigBtn, reconfigureSpotifyBtn) {
   // Test notification button click handler
   testBtn.addEventListener('click', handleTestNotification);
   
@@ -99,9 +104,14 @@ function setupEventListeners(testBtn, intervalInput, startPauseBtn, resetBtn, sk
   if (surpriseMeBtn) surpriseMeBtn.addEventListener('click', surpriseMe);
   
   // Spotify integration event listeners
+  if (setupSpotifyBtn) setupSpotifyBtn.addEventListener('click', handleSetupSpotify);
+  if (configureSpotifyBtn) configureSpotifyBtn.addEventListener('click', handleConfigureSpotify);
   if (connectSpotifyBtn) connectSpotifyBtn.addEventListener('click', handleConnectSpotify);
   if (demoModeBtn) demoModeBtn.addEventListener('click', handleDemoMode);
   if (disconnectSpotifyBtn) disconnectSpotifyBtn.addEventListener('click', handleDisconnectSpotify);
+  if (saveSpotifyConfigBtn) saveSpotifyConfigBtn.addEventListener('click', handleSaveSpotifyConfig);
+  if (cancelConfigBtn) cancelConfigBtn.addEventListener('click', handleCancelConfig);
+  if (reconfigureSpotifyBtn) reconfigureSpotifyBtn.addEventListener('click', handleReconfigureSpotify);
   
   // Add visual feedback for button interactions
   testBtn.addEventListener('mousedown', () => {
@@ -929,25 +939,115 @@ function surpriseMe() {
 async function initializeSpotifyIntegration() {
   try {
     // Check if Spotify is already connected
-    const result = await chrome.storage.sync.get(['spotifyAccessToken', 'spotifyUserProfile', 'spotifyUserPlaylists']);
+    const result = await chrome.storage.sync.get([
+      'spotifyAccessToken', 
+      'spotifyUserProfile', 
+      'spotifyUserPlaylists',
+      'spotifyClientId'
+    ]);
     
     if (result.spotifyAccessToken && result.spotifyUserProfile) {
       // Show connected state
       showSpotifyConnectedState(result.spotifyUserProfile, result.spotifyUserPlaylists || []);
+    } else if (result.spotifyClientId) {
+      // Show ready to connect state
+      showSpotifyReadyState();
     } else {
-      // Show disconnected state
-      showSpotifyDisconnectedState();
+      // Show not configured state
+      showSpotifyNotConfiguredState();
     }
     
     console.log('Spotify integration initialized');
   } catch (error) {
     console.error('Error initializing Spotify integration:', error);
-    showSpotifyDisconnectedState();
+    showSpotifyNotConfiguredState();
   }
 }
 
 /**
- * Handle Spotify connection button click
+ * Handle setup Spotify button click
+ */
+function handleSetupSpotify() {
+  // Open the setup guide
+  chrome.tabs.create({ 
+    url: chrome.runtime.getURL('SPOTIFY_SETUP.md'),
+    active: true 
+  });
+}
+
+/**
+ * Handle configure Spotify button click
+ */
+function handleConfigureSpotify() {
+  showSpotifyConfigForm();
+}
+
+/**
+ * Handle save Spotify config button click
+ */
+async function handleSaveSpotifyConfig() {
+  const clientIdInput = document.getElementById('spotify-client-id');
+  const clientSecretInput = document.getElementById('spotify-client-secret');
+  const button = document.getElementById('save-spotify-config-btn');
+  
+  const clientId = clientIdInput.value.trim();
+  const clientSecret = clientSecretInput.value.trim();
+  
+  if (!clientId || !clientSecret) {
+    updateStatusText('Please enter both Client ID and Client Secret');
+    return;
+  }
+  
+  const originalText = button.textContent;
+  
+  try {
+    button.textContent = 'Saving...';
+    button.disabled = true;
+    
+    // Save credentials
+    await chrome.storage.sync.set({
+      spotifyClientId: clientId,
+      spotifyClientSecret: clientSecret
+    });
+    
+    // Clear form
+    clientIdInput.value = '';
+    clientSecretInput.value = '';
+    
+    // Show ready state
+    showSpotifyReadyState();
+    updateStatusText('Spotify credentials saved! Ready to connect 🎵');
+    
+  } catch (error) {
+    console.error('Error saving Spotify config:', error);
+    updateStatusText('Error saving credentials');
+    
+    button.textContent = originalText;
+    button.disabled = false;
+  }
+}
+
+/**
+ * Handle cancel config button click
+ */
+function handleCancelConfig() {
+  // Clear form
+  document.getElementById('spotify-client-id').value = '';
+  document.getElementById('spotify-client-secret').value = '';
+  
+  // Show not configured state
+  showSpotifyNotConfiguredState();
+}
+
+/**
+ * Handle reconfigure Spotify button click
+ */
+function handleReconfigureSpotify() {
+  showSpotifyConfigForm();
+}
+
+/**
+ * Handle Spotify connection button click (real authentication)
  */
 async function handleConnectSpotify() {
   const button = document.getElementById('connect-spotify-btn');
@@ -959,22 +1059,21 @@ async function handleConnectSpotify() {
     button.disabled = true;
     button.style.background = '#6c757d';
     
-    // For demo purposes, we'll use the simplified authentication
-    const success = await authenticateSpotifyDemo();
+    // Use real Spotify authentication
+    const success = await authenticateSpotify();
     
     if (success) {
       // Show success state
       button.textContent = '✅ Connected!';
       button.style.background = '#28a745';
       
-      // Load user profile and playlists
-      const userProfile = await getUserProfileDemo();
-      const playlists = await getUserPlaylistsDemo();
+      // Get the updated user data
+      const result = await chrome.storage.sync.get(['spotifyUserProfile', 'spotifyUserPlaylists']);
       
       // Update UI to show connected state
       setTimeout(() => {
-        showSpotifyConnectedState(userProfile, playlists);
-        updateStatusText('Successfully connected to Spotify! 🎵');
+        showSpotifyConnectedState(result.spotifyUserProfile, result.spotifyUserPlaylists || []);
+        updateStatusText('Successfully connected to your Spotify account! 🎵');
       }, 1000);
       
     } else {
@@ -992,7 +1091,7 @@ async function handleConnectSpotify() {
       button.style.background = '#1DB954';
     }, 2000);
     
-    updateStatusText('Failed to connect to Spotify');
+    updateStatusText(`Failed to connect: ${error.message}`);
   }
 }
 
@@ -1102,16 +1201,48 @@ async function handleDisconnectSpotify() {
 }
 
 /**
+ * Show Spotify not configured state
+ */
+function showSpotifyNotConfiguredState() {
+  hideAllSpotifyStates();
+  const notConfiguredDiv = document.getElementById('spotify-not-configured');
+  if (notConfiguredDiv) {
+    notConfiguredDiv.classList.remove('hidden');
+  }
+}
+
+/**
+ * Show Spotify configuration form
+ */
+function showSpotifyConfigForm() {
+  hideAllSpotifyStates();
+  const configFormDiv = document.getElementById('spotify-config-form');
+  if (configFormDiv) {
+    configFormDiv.classList.remove('hidden');
+  }
+}
+
+/**
+ * Show Spotify ready to connect state
+ */
+function showSpotifyReadyState() {
+  hideAllSpotifyStates();
+  const readyDiv = document.getElementById('spotify-ready');
+  if (readyDiv) {
+    readyDiv.classList.remove('hidden');
+  }
+}
+
+/**
  * Show Spotify connected state
  */
 function showSpotifyConnectedState(userProfile, playlists) {
-  const disconnectedDiv = document.getElementById('spotify-disconnected');
+  hideAllSpotifyStates();
   const connectedDiv = document.getElementById('spotify-connected');
   const userNameSpan = document.getElementById('spotify-user-name');
   const playlistsCountSpan = document.getElementById('playlists-count');
   
-  if (disconnectedDiv && connectedDiv) {
-    disconnectedDiv.classList.add('hidden');
+  if (connectedDiv) {
     connectedDiv.classList.remove('hidden');
     
     if (userNameSpan && userProfile) {
@@ -1125,16 +1256,22 @@ function showSpotifyConnectedState(userProfile, playlists) {
 }
 
 /**
- * Show Spotify disconnected state
+ * Hide all Spotify state divs
  */
-function showSpotifyDisconnectedState() {
-  const disconnectedDiv = document.getElementById('spotify-disconnected');
-  const connectedDiv = document.getElementById('spotify-connected');
+function hideAllSpotifyStates() {
+  const stateIds = [
+    'spotify-not-configured',
+    'spotify-config-form', 
+    'spotify-ready',
+    'spotify-connected'
+  ];
   
-  if (disconnectedDiv && connectedDiv) {
-    disconnectedDiv.classList.remove('hidden');
-    connectedDiv.classList.add('hidden');
-  }
+  stateIds.forEach(id => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.classList.add('hidden');
+    }
+  });
 }
 
 /**

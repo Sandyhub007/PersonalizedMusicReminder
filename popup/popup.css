@@ -725,6 +725,42 @@ body {
   color: #495057;
 }
 
+/* Spotify Configuration Form */
+.config-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.config-input {
+  padding: 10px 12px;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: inherit;
+  transition: border-color 0.3s ease;
+}
+
+.config-input:focus {
+  outline: none;
+  border-color: #1DB954;
+  box-shadow: 0 0 0 2px rgba(29, 185, 84, 0.1);
+}
+
+.config-input::placeholder {
+  color: #6c757d;
+}
+
+.config-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.config-buttons button {
+  flex: 1;
+}
+
 /* Connection Status Animations */
 .spotify-integration .connecting {
   opacity: 0.6;
