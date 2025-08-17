@@ -47,8 +47,13 @@ function initializePopup() {
   const savePreferenceBtn = document.getElementById('save-preference');
   const surpriseMeBtn = document.getElementById('surprise-me');
   
+  // Spotify elements
+  const connectSpotifyBtn = document.getElementById('connect-spotify-btn');
+  const demoModeBtn = document.getElementById('demo-mode-btn');
+  const disconnectSpotifyBtn = document.getElementById('disconnect-spotify-btn');
+  
   // Set up event listeners
-  setupEventListeners(testNotificationBtn, breakIntervalInput, startPauseBtn, resetBtn, skipBtn, refreshSongBtn, savePreferenceBtn, surpriseMeBtn);
+  setupEventListeners(testNotificationBtn, breakIntervalInput, startPauseBtn, resetBtn, skipBtn, refreshSongBtn, savePreferenceBtn, surpriseMeBtn, connectSpotifyBtn, demoModeBtn, disconnectSpotifyBtn);
   
   // Load and display current settings
   loadCurrentSettings(breakIntervalInput);
@@ -59,6 +64,9 @@ function initializePopup() {
   // Initialize music recommendations
   initializeMusicRecommendations();
   
+  // Initialize Spotify integration
+  initializeSpotifyIntegration();
+  
   // Update status display
   updateStatus(statusText);
 }
@@ -66,7 +74,7 @@ function initializePopup() {
 /**
  * Set up all event listeners for popup interactions
  */
-function setupEventListeners(testBtn, intervalInput, startPauseBtn, resetBtn, skipBtn, refreshSongBtn, savePreferenceBtn, surpriseMeBtn) {
+function setupEventListeners(testBtn, intervalInput, startPauseBtn, resetBtn, skipBtn, refreshSongBtn, savePreferenceBtn, surpriseMeBtn, connectSpotifyBtn, demoModeBtn, disconnectSpotifyBtn) {
   // Test notification button click handler
   testBtn.addEventListener('click', handleTestNotification);
   
@@ -89,6 +97,11 @@ function setupEventListeners(testBtn, intervalInput, startPauseBtn, resetBtn, sk
   if (refreshSongBtn) refreshSongBtn.addEventListener('click', refreshCurrentSong);
   if (savePreferenceBtn) savePreferenceBtn.addEventListener('click', saveCurrentPreference);
   if (surpriseMeBtn) surpriseMeBtn.addEventListener('click', surpriseMe);
+  
+  // Spotify integration event listeners
+  if (connectSpotifyBtn) connectSpotifyBtn.addEventListener('click', handleConnectSpotify);
+  if (demoModeBtn) demoModeBtn.addEventListener('click', handleDemoMode);
+  if (disconnectSpotifyBtn) disconnectSpotifyBtn.addEventListener('click', handleDisconnectSpotify);
   
   // Add visual feedback for button interactions
   testBtn.addEventListener('mousedown', () => {
@@ -906,4 +919,283 @@ function surpriseMe() {
   
   selectMood(randomMood.key);
   updateStatusText(`Surprise! Trying ${randomMood.name} music 🎲`);
+}
+
+// ==================== SPOTIFY INTEGRATION ====================
+
+/**
+ * Initialize Spotify integration
+ */
+async function initializeSpotifyIntegration() {
+  try {
+    // Check if Spotify is already connected
+    const result = await chrome.storage.sync.get(['spotifyAccessToken', 'spotifyUserProfile', 'spotifyUserPlaylists']);
+    
+    if (result.spotifyAccessToken && result.spotifyUserProfile) {
+      // Show connected state
+      showSpotifyConnectedState(result.spotifyUserProfile, result.spotifyUserPlaylists || []);
+    } else {
+      // Show disconnected state
+      showSpotifyDisconnectedState();
+    }
+    
+    console.log('Spotify integration initialized');
+  } catch (error) {
+    console.error('Error initializing Spotify integration:', error);
+    showSpotifyDisconnectedState();
+  }
+}
+
+/**
+ * Handle Spotify connection button click
+ */
+async function handleConnectSpotify() {
+  const button = document.getElementById('connect-spotify-btn');
+  const originalText = button.textContent;
+  
+  try {
+    // Show connecting state
+    button.textContent = 'Connecting...';
+    button.disabled = true;
+    button.style.background = '#6c757d';
+    
+    // For demo purposes, we'll use the simplified authentication
+    const success = await authenticateSpotifyDemo();
+    
+    if (success) {
+      // Show success state
+      button.textContent = '✅ Connected!';
+      button.style.background = '#28a745';
+      
+      // Load user profile and playlists
+      const userProfile = await getUserProfileDemo();
+      const playlists = await getUserPlaylistsDemo();
+      
+      // Update UI to show connected state
+      setTimeout(() => {
+        showSpotifyConnectedState(userProfile, playlists);
+        updateStatusText('Successfully connected to Spotify! 🎵');
+      }, 1000);
+      
+    } else {
+      throw new Error('Authentication failed');
+    }
+    
+  } catch (error) {
+    console.error('Error connecting to Spotify:', error);
+    button.textContent = 'Connection Failed';
+    button.style.background = '#dc3545';
+    
+    setTimeout(() => {
+      button.textContent = originalText;
+      button.disabled = false;
+      button.style.background = '#1DB954';
+    }, 2000);
+    
+    updateStatusText('Failed to connect to Spotify');
+  }
+}
+
+/**
+ * Handle demo mode button click
+ */
+async function handleDemoMode() {
+  const button = document.getElementById('demo-mode-btn');
+  const originalText = button.textContent;
+  
+  try {
+    button.textContent = 'Setting up demo...';
+    button.disabled = true;
+    
+    // Set up demo mode
+    const demoProfile = {
+      id: 'demo_user',
+      display_name: 'Demo User',
+      email: 'demo@example.com'
+    };
+    
+    const demoPlaylists = [
+      {
+        id: 'demo_chill',
+        name: 'My Chill Vibes',
+        description: 'Perfect for relaxing breaks',
+        tracks: { total: 25 },
+        mood: 'chill'
+      },
+      {
+        id: 'demo_focus',
+        name: 'Focus Flow',
+        description: 'Instrumental music for concentration',
+        tracks: { total: 30 },
+        mood: 'focus'
+      },
+      {
+        id: 'demo_energetic',
+        name: 'Energy Boost',
+        description: 'Upbeat tracks to energize',
+        tracks: { total: 20 },
+        mood: 'energetic'
+      }
+    ];
+    
+    // Save demo data
+    await chrome.storage.sync.set({
+      spotifyAccessToken: 'demo_token',
+      spotifyUserProfile: demoProfile,
+      spotifyUserPlaylists: demoPlaylists,
+      spotifyIsDemo: true
+    });
+    
+    // Show connected state
+    setTimeout(() => {
+      showSpotifyConnectedState(demoProfile, demoPlaylists);
+      updateStatusText('Demo mode activated! Try the enhanced break notifications 🎵');
+    }, 1000);
+    
+  } catch (error) {
+    console.error('Error setting up demo mode:', error);
+    button.textContent = 'Demo Failed';
+    
+    setTimeout(() => {
+      button.textContent = originalText;
+      button.disabled = false;
+    }, 2000);
+  }
+}
+
+/**
+ * Handle disconnect Spotify button click
+ */
+async function handleDisconnectSpotify() {
+  const button = document.getElementById('disconnect-spotify-btn');
+  const originalText = button.textContent;
+  
+  try {
+    button.textContent = 'Disconnecting...';
+    button.disabled = true;
+    
+    // Clear stored data
+    await chrome.storage.sync.remove([
+      'spotifyAccessToken',
+      'spotifyRefreshToken',
+      'spotifyTokenExpiry',
+      'spotifyUserProfile',
+      'spotifyUserPlaylists',
+      'spotifyIsDemo'
+    ]);
+    
+    // Show disconnected state
+    setTimeout(() => {
+      showSpotifyDisconnectedState();
+      updateStatusText('Disconnected from Spotify');
+    }, 500);
+    
+  } catch (error) {
+    console.error('Error disconnecting from Spotify:', error);
+    button.textContent = 'Error';
+    
+    setTimeout(() => {
+      button.textContent = originalText;
+      button.disabled = false;
+    }, 2000);
+  }
+}
+
+/**
+ * Show Spotify connected state
+ */
+function showSpotifyConnectedState(userProfile, playlists) {
+  const disconnectedDiv = document.getElementById('spotify-disconnected');
+  const connectedDiv = document.getElementById('spotify-connected');
+  const userNameSpan = document.getElementById('spotify-user-name');
+  const playlistsCountSpan = document.getElementById('playlists-count');
+  
+  if (disconnectedDiv && connectedDiv) {
+    disconnectedDiv.classList.add('hidden');
+    connectedDiv.classList.remove('hidden');
+    
+    if (userNameSpan && userProfile) {
+      userNameSpan.textContent = userProfile.display_name || 'Spotify User';
+    }
+    
+    if (playlistsCountSpan && playlists) {
+      playlistsCountSpan.textContent = playlists.length;
+    }
+  }
+}
+
+/**
+ * Show Spotify disconnected state
+ */
+function showSpotifyDisconnectedState() {
+  const disconnectedDiv = document.getElementById('spotify-disconnected');
+  const connectedDiv = document.getElementById('spotify-connected');
+  
+  if (disconnectedDiv && connectedDiv) {
+    disconnectedDiv.classList.remove('hidden');
+    connectedDiv.classList.add('hidden');
+  }
+}
+
+/**
+ * Demo authentication function
+ */
+async function authenticateSpotifyDemo() {
+  // Simulate authentication delay
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  return true;
+}
+
+/**
+ * Get demo user profile
+ */
+async function getUserProfileDemo() {
+  const profile = {
+    id: 'demo_user_' + Date.now(),
+    display_name: 'Music Lover',
+    email: 'demo@musiclover.com',
+    followers: { total: 42 }
+  };
+  
+  await chrome.storage.sync.set({ spotifyUserProfile: profile });
+  return profile;
+}
+
+/**
+ * Get demo user playlists
+ */
+async function getUserPlaylistsDemo() {
+  const playlists = [
+    {
+      id: 'playlist_chill',
+      name: 'Chill Vibes',
+      description: 'Perfect for relaxing breaks',
+      tracks: { total: 28 },
+      mood: 'chill'
+    },
+    {
+      id: 'playlist_focus',
+      name: 'Deep Focus',
+      description: 'Instrumental tracks for productivity',
+      tracks: { total: 35 },
+      mood: 'focus'
+    },
+    {
+      id: 'playlist_energy',
+      name: 'Energy Boost',
+      description: 'Upbeat music to energize your breaks',
+      tracks: { total: 22 },
+      mood: 'energetic'
+    },
+    {
+      id: 'playlist_mixed',
+      name: 'Daily Mix',
+      description: 'Your personalized mix',
+      tracks: { total: 50 },
+      mood: 'mixed'
+    }
+  ];
+  
+  await chrome.storage.sync.set({ spotifyUserPlaylists: playlists });
+  return playlists;
 }

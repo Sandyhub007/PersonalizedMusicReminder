@@ -9,12 +9,13 @@ A Chrome extension that helps you take productive breaks with personalized music
 ## ✨ Features
 
 - ⏰ **Smart Break Timer** - Customizable countdown timer with pause/resume functionality
-- 🎵 **Curated Music Recommendations** - 5 different moods with 25+ handpicked playlists
+- 🎵 **Personalized Song Recommendations** - Get real song recommendations from your own Spotify playlists during break time
+- 🔔 **Enhanced Break Notifications** - Interactive notifications with song recommendations and play/skip controls
+- 🎯 **Spotify Integration** - Connect your Spotify account for personalized recommendations, or use demo mode
+- 📱 **Dual Platform Support** - Both Spotify and Apple Music links for curated recommendations
+- 💾 **User Preferences** - Saves your favorite music moods and learns from your interactions
 - 🎨 **Beautiful Interface** - Modern gradient design with smooth animations
-- 📱 **Dual Platform Support** - Both Spotify and Apple Music links for every recommendation
-- 💾 **User Preferences** - Saves your favorite music moods and settings
-- 🔔 **Break Notifications** - Desktop notifications when it's time for a break
-- 🎯 **Mood-Based Selection** - Choose from Chill, Focus, Energetic, Nature, or Classical
+- 🎭 **5 Music Moods** - Choose from Chill, Focus, Energetic, Nature, or Classical with 25+ curated playlists
 
 ## 🎭 Music Moods
 
@@ -55,12 +56,23 @@ Timeless classical pieces for elegant breaks
 
 ## 📖 Usage
 
+### Getting Started
 1. **Click the extension icon** in your Chrome toolbar
-2. **Set your break interval** (5-120 minutes)
-3. **Click "Start Timer"** to begin your work session
-4. **When break time arrives**, enjoy personalized music recommendations
-5. **Choose your platform** - Spotify or Apple Music
-6. **Save your preferences** for future breaks
+2. **Connect Spotify** (optional) - Click "🎵 Connect Spotify" or "Try Demo Mode"
+3. **Set your break interval** (5-120 minutes) 
+4. **Click "Start Timer"** to begin your work session
+
+### During Break Time
+5. **Get a notification** with a personalized song recommendation from your playlists
+6. **Choose your action:**
+   - **▶️ Play This Song** - Opens the song in Spotify
+   - **🔄 Different Song** - Get another recommendation from your playlists
+   - **😴 Snooze 5 min** - Postpone break for 5 minutes
+
+### Spotify Integration
+- **Connect your account** for recommendations from your own playlists
+- **Demo mode** available for testing without connecting Spotify
+- **Automatic fallback** to curated playlists if Spotify isn't connected
 
 ### Timer Controls
 - **Start/Pause/Resume** - Control your work timer

@@ -7,7 +7,8 @@
   "permissions": [
     "storage",
     "notifications", 
-    "alarms"
+    "alarms",
+    "activeTab"
   ],
   
   "background": {
@@ -32,5 +33,12 @@
     "128": "assets/icon.png"
   },
   
-  "host_permissions": []
+  "host_permissions": [
+    "https://api.spotify.com/*",
+    "https://accounts.spotify.com/*"
+  ],
+  
+  "externally_connectable": {
+    "matches": ["https://accounts.spotify.com/*"]
+  }
 }

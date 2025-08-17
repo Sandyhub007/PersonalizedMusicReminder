@@ -103,6 +103,35 @@
         </button>
       </div>
 
+      <!-- Spotify Integration section -->
+      <div class="spotify-integration">
+        <h3>🎵 Spotify Integration</h3>
+        <div id="spotify-disconnected" class="spotify-status">
+          <p class="spotify-description">Connect your Spotify account for personalized song recommendations from your playlists during breaks.</p>
+          <button id="connect-spotify-btn" class="spotify-btn">
+            🎵 Connect Spotify
+          </button>
+          <button id="demo-mode-btn" class="demo-btn">
+            Try Demo Mode
+          </button>
+        </div>
+        
+        <div id="spotify-connected" class="spotify-status hidden">
+          <p class="spotify-user-info">
+            <span class="spotify-connected-text">✅ Connected as:</span>
+            <span id="spotify-user-name">User</span>
+          </p>
+          <div class="spotify-playlists">
+            <p class="playlists-count">
+              <span id="playlists-count">0</span> playlists available for recommendations
+            </p>
+          </div>
+          <button id="disconnect-spotify-btn" class="secondary-btn">
+            Disconnect Spotify
+          </button>
+        </div>
+      </div>
+
       <!-- Settings preview section -->
       <div class="settings-preview">
         <h3>Quick Settings</h3>
@@ -121,6 +150,7 @@
 
   <!-- Include the popup JavaScript logic -->
   <script src="../music-recommendations.js"></script>
+  <script src="../spotify-integration.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
